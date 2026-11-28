@@ -998,6 +998,7 @@ class SettingsPanel(
         }
         col.addView(height, LayoutParams(LayoutParams.MATCH_PARENT, dpi(40f)))
         toggle("選字列半透明（看得到後面的背景）", settings.barTranslucent) { settings.barTranslucent = it; onChange() }
+        toggle("第一個候選字加底線", settings.candidateUnderline) { settings.candidateUnderline = it; onChange() }
         header("選字顏色")
         note("選字列第一個字（按空白鍵會送出的）的底色和字色。先選要改「底色」還是「字色」，再點色票，或用下面的滑桿自己調深淺。")
         choices(listOf("改底色", "改字色"), if (editingCandidateText) 1 else 0) { editingCandidateText = it == 1; rebuildHere() }

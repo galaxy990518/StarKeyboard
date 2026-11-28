@@ -375,6 +375,10 @@ final class SettingsPanelView: UIView, UIScrollViewDelegate {
             self?.settings.barRounded = on
             self?.onChange?()
         })
+        add(switchRow("第一個候選字加底線", on: settings.candidateUnderline) { [weak self] on in
+            self?.settings.candidateUnderline = on
+            self?.onChange?()
+        })
         add(header("選字顏色"))
         add(note("選字列第一個字（按空白鍵會送出的）的底色和字色。先選要改「底色」還是「字色」，再點色票，或用下面的滑桿自己調深淺。"))
         add(choiceRow(["改底色", "改字色"], selected: editingCandidateText ? 1 : 0) { [weak self] i in

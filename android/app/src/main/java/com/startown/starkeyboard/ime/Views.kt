@@ -327,7 +327,7 @@ class TopBar(context: Context, style: KeyboardStyle) : FrameLayout(context) {
                         typeface = android.graphics.Typeface.create(base, android.graphics.Typeface.BOLD)
                         if (first) {
                             // 第一個候選字（按空白會送出的）加底線
-                            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                            if (style.candidateUnderline) paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
                             background = roundRect(style.candidatePillFill, dp(999f))
                             elevation = dp(2f)
                         }

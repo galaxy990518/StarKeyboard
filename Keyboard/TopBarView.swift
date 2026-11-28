@@ -325,7 +325,7 @@ final class TopBarView: UIView {
                 x += bw
             }
             // 第一個候選字（按空白會送出的）字下面畫底線
-            underline(b, on: i == 0, textWidth: ceil(textW))
+            underline(b, on: i == 0 && style.candidateUnderline, textWidth: ceil(textW))
         }
         candidateScroll.contentSize = CGSize(width: x + 6, height: candidateScroll.bounds.height)
 
