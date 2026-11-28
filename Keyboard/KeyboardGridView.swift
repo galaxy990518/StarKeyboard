@@ -1084,6 +1084,9 @@ final class KeyboardGridView: UIView {
             l.textAlignment = .center
             l.textColor = .white
             l.font = .systemFont(ofSize: 20, weight: .medium)
+            // 「||```||」這種比較長的縮小放得下
+            l.adjustsFontSizeToFitWidth = true
+            l.minimumScaleFactor = 0.4
             l.layer.cornerRadius = 8
             l.clipsToBounds = true
             v.addSubview(l)

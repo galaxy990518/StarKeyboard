@@ -926,7 +926,12 @@ class KeyboardView(context: Context, style: KeyboardStyle) : View(context) {
                 canvas.drawRoundRect(c, 8 * dp, 8 * dp, popupPaint)
             }
             popupText.color = if (i == p.selected) style.theme.accentText else android.graphics.Color.WHITE
-            canvas.drawText(p.items[i], c.centerX(), c.centerY() - (fm.ascent + fm.descent) / 2, popupText)
+            // 「||```||」這種比較長的縮小放得下
+            popupText.textSize = 20 * dp
+            val wText = popupText.measureText(p.items[i])
+            if (wText > c.width() * 0.92f) popupText.textSize = 20 * dp * c.width() * 0.92f / wText
+            val m = popupText.fontMetrics
+            canvas.drawText(p.items[i], c.centerX(), c.centerY() - (m.ascent + m.descent) / 2, popupText)
         }
     }
 

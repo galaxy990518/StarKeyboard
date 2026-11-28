@@ -770,7 +770,8 @@ final class KeyboardViewController: UIInputViewController {
             finishHangul()
         }
         switch spec.action {
-        case .text(let s): typeText(s)
+        case .text(let s):
+            if let pair = KeySpec.pairs[s] { typePair(pair) } else { typeText(s) }
         case .zhuyin(let c): typeZhuyin(c)
         case .jamo(let c): typeJamo(c)
         case .romaji(let c): typeRomaji(c)
@@ -793,6 +794,17 @@ final class KeyboardViewController: UIInputViewController {
             toast(settings.fullWidthSymbols ? "全形：（）：；？！" : "半形：():;?!")
             rebuildKeys()
         }
+    }
+
+    /// 成對的符號：打出一組，游標退回中間（「|」、```|```）
+    private func typePair(_ pair: (open: String, close: String)) {
+        if isComposing { commitAll() }
+        clearSuggestions()
+        output(pair.open + pair.close)
+        if editorText == nil {
+            textDocumentProxy.adjustTextPosition(byCharacterOffset: -pair.close.utf16.count)
+        }
+        refreshTopBar()
     }
 
     private func typeText(_ s: String) {

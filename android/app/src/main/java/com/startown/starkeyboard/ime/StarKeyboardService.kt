@@ -473,7 +473,7 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
         if (action == KeyAction.Backspace && pending != null && revertAutocorrect(pending)) return
         if (action !is KeyAction.Jamo && action != KeyAction.Backspace && action != KeyAction.Shift) finishHangul()
         when (action) {
-            is KeyAction.Text -> typeText(action.s)
+            is KeyAction.Text -> KeySpec.PAIRS[action.s]?.let { typePair(it.first, it.second) } ?: typeText(action.s)
             is KeyAction.Zhuyin -> typeZhuyin(action.c)
             is KeyAction.Jamo -> typeJamo(action.c)
             is KeyAction.Romaji -> typeRomaji(action.c)
@@ -492,6 +492,21 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
                 rebuildKeys()
             }
         }
+    }
+
+    /** 成對的符號：打出一組，游標停在中間（「|」、```|```） */
+    private fun typePair(open: String, close: String) {
+        if (isComposing) commitAll()
+        clearSuggestions()
+        if (editorText != null && editorResult == null) {
+            output(open + close)
+            return
+        }
+        val ic = currentInputConnection ?: return
+        ic.beginBatchEdit()
+        ic.commitText(open, 1)
+        ic.commitText(close, 0)   // 0＝游標放在剛打的字前面，也就是一組的中間
+        ic.endBatchEdit()
     }
 
     private fun typeText(s: String) {
@@ -541,6 +556,11 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
             refreshTopBar()
             scheduleCandidates()
             return
+        }
+        // 新的一串開始：記下游標前面已經打好的字，整句選字從那裡接下去
+        if (composer.syllables.isEmpty()) {
+            val before = editorText ?: currentInputConnection?.getTextBeforeCursor(8, 0)?.toString().orEmpty()
+            engine?.setContext(if (settings.associations) before else "")
         }
         composer.input(c, android.os.SystemClock.uptimeMillis() / 1000.0)
         if (composer.syllables.size > 180) {

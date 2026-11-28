@@ -329,7 +329,7 @@ class ZhuyinEngine(private val source: PhraseSource, val userModel: UserPhraseMo
         if (n == 0) return emptyList()
         val context = if (contextual) source.contextModel() else ContextModel.EMPTY
         val states = Array(n + 1) { HashMap<String, BeamState>() }
-        states[0][""] = BeamState(0.0, 0, 0, "", "", 0.0)
+        states[0][if (contextual) contextTail else ""] = BeamState(0.0, 0, 0, "", "", 0.0)
         for (i in 1..n) {
             val next = HashMap<String, BeamState>()
             for (k in 1..minOf(MAX_PHRASE, i)) {
@@ -376,6 +376,22 @@ class ZhuyinEngine(private val source: PhraseSource, val userModel: UserPhraseMo
     }
 
     /** 候選字：和打進去一樣長的詞在最前面。學過的優先，然後詞頻。更長的詞不能排在前面。 */
+    /** 游標前面已經打好的最後兩個漢字：整句選字從這裡接下去 */
+    @Volatile var contextTail = ""
+
+    /** 設定游標前面的文字（只留最後連在一起的兩個漢字；最後是標點、空白就是新的一句） */
+    fun setContext(before: String) {
+        val out = StringBuilder()
+        var i = before.length
+        while (i > 0 && out.length < 2) {
+            val cp = before.codePointBefore(i)
+            if (!(cp in 0x3400..0x9FFF || cp in 0x20000..0x2FFFF)) break
+            out.insert(0, String(Character.toChars(cp)))
+            i -= Character.charCount(cp)
+        }
+        contextTail = out.toString()
+    }
+
     fun candidates(readings: List<String>): List<Candidate> {
         if (readings.isEmpty()) return emptyList()
         val n = readings.size

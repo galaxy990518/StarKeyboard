@@ -433,7 +433,7 @@ final class ZhuyinEngine {
             return e < old.errors || (e == old.errors && s > old.score)
         }
         var states = [[String: State]](repeating: [:], count: n + 1)
-        states[0][""] = State(score: 0, errors: 0, start: 0, fromTail: "", text: "", partScore: 0)
+        states[0][contextual ? contextTail : ""] = State(score: 0, errors: 0, start: 0, fromTail: "", text: "", partScore: 0)
         for i in 1...n {
             var next: [String: State] = [:]
             for k in 1...min(Self.maxPhraseLength, i) {
@@ -536,7 +536,23 @@ final class ZhuyinEngine {
     func candidates(for readings: [String], before context: String = "") -> [Candidate] {
         queryLock.lock()
         defer { queryLock.unlock() }
+        contextTail = Self.hanTail(context)
         return rankedCandidates(for: readings, before: context)
+    }
+
+    /// 游標前面已經打好的最後兩個漢字：整句選字從這裡接下去（例如前面是「我等一下」，ㄗㄞˋ 比較會選「再」）
+    private var contextTail = ""
+
+    /// 字串最後面連在一起的漢字（最多兩個）；最後是標點、空白、換行就是空的（新的一句）
+    static func hanTail(_ text: String) -> String {
+        var out: [Character] = []
+        for ch in text.reversed() {
+            guard let v = ch.unicodeScalars.first?.value, ch.unicodeScalars.count == 1,
+                  (0x3400...0x9FFF).contains(v) || (0x20000...0x2FFFF).contains(v) else { break }
+            out.append(ch)
+            if out.count == 2 { break }
+        }
+        return String(out.reversed())
     }
 
     /// 改排名之前的舊順序，只給對照評測用。

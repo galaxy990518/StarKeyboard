@@ -43,6 +43,15 @@ data class KeySpec(
 ) {
     companion object {
         val PUNCTUATION_POPUP = listOf("，", "。", "？", "！", "、", "：", "；", "…", "「", "」", "～", "@", "#", "%")
+
+        /** 成對的符號：按一下打出一組，游標停在中間。最後三個是 Discord 的程式碼框、防雷、防雷程式碼框 */
+        val PAIR_POPUP = listOf("「」", "『』", "“”", "〝〞", "（）", "()", "```", "||", "||```||")
+        val PAIRS = mapOf(
+            "「」" to ("「" to "」"), "『』" to ("『" to "』"), "“”" to ("“" to "”"), "〝〞" to ("〝" to "〞"),
+            "（）" to ("（" to "）"), "()" to ("(" to ")"), "```" to ("```" to "```"), "||" to ("||" to "||"), "||```||" to ("||```" to "```||"),
+        )
+        /** 英文的「.」鍵：按住可以選其他標點和成對符號 */
+        val ENGLISH_DOT_POPUP = listOf(".", ",", "?", "!", "'", "\"", "-", "@", "()", "```", "||", "||```||")
     }
 }
 
@@ -131,7 +140,11 @@ object KeyLayouts {
             else KeySpec("數字", KeyAction.Layer(KeyboardLayer.NUMPAD), 1.1f * k, KeyKind.SPECIAL, 15f),
             KeySpec("☺︎", KeyAction.Panel(PanelKind.EMOJI), 1.1f * k, KeyKind.SPECIAL, 21f),
             // 注音：空白鍵旁邊放逗號鍵，點一下「，」，按住滑過去選「。？！、…」（和十欄排法一樣）
+            // 英文：表情旁邊放「.」，按住可以選其他標點和成對符號
+            if (letters && c.mode == InputMode.ENGLISH) KeySpec(".", KeyAction.Text("."), 1f * k, KeyKind.NORMAL, 22f, popup = KeySpec.ENGLISH_DOT_POPUP) else null,
             if (letters && c.mode == InputMode.ZHUYIN) KeySpec("，", KeyAction.Text("，"), 1f * k, KeyKind.NORMAL, 20f, hint = "。", popup = KeySpec.PUNCTUATION_POPUP) else null,
+            // 成對符號：點一下打出「」游標在中間，按住選『』“”（）和 Discord 的 ``` ||
+            if (letters && c.mode == InputMode.ZHUYIN) KeySpec("「」", KeyAction.Text("「」"), 1f * k, KeyKind.NORMAL, 17f, popup = KeySpec.PAIR_POPUP) else null,
             KeySpec(c.spaceTitle, KeyAction.Space, 0f, KeyKind.NORMAL, 15f),
             KeySpec("↵", KeyAction.Return, 2f * k, KeyKind.ACCENT, 22f),
         )
@@ -154,7 +167,8 @@ object KeyLayouts {
         val bottom = listOf(
             KeySpec("123", KeyAction.Layer(KeyboardLayer.NUMBERS), 1.2f, KeyKind.SPECIAL, 16f),
             KeySpec(c.nextModeTitle, KeyAction.NextMode, 1f, KeyKind.SPECIAL, 17f),
-            KeySpec("，", KeyAction.Text("，"), 1f, KeyKind.NORMAL, 20f, hint = "。", popup = KeySpec.PUNCTUATION_POPUP),
+            // 這種排法空白鍵比較窄：成對符號放在逗號鍵按住的選單裡
+            KeySpec("，", KeyAction.Text("，"), 1f, KeyKind.NORMAL, 20f, hint = "。", popup = KeySpec.PUNCTUATION_POPUP + KeySpec.PAIR_POPUP),
             KeySpec(c.spaceTitle, KeyAction.Space, 0f, KeyKind.NORMAL, 15f),
             backspace(1.3f),
             KeySpec("↵", KeyAction.Return, 1.6f, KeyKind.ACCENT, 22f),
@@ -176,7 +190,8 @@ object KeyLayouts {
         val bottom = listOf(
             KeySpec("123", KeyAction.Layer(KeyboardLayer.NUMBERS), 1.2f, KeyKind.SPECIAL, 16f),
             KeySpec(c.nextModeTitle, KeyAction.NextMode, 1f, KeyKind.SPECIAL, 17f),
-            KeySpec("，", KeyAction.Text("，"), 1f, KeyKind.NORMAL, 20f, hint = "。", popup = KeySpec.PUNCTUATION_POPUP),
+            // 這種排法空白鍵比較窄：成對符號放在逗號鍵按住的選單裡
+            KeySpec("，", KeyAction.Text("，"), 1f, KeyKind.NORMAL, 20f, hint = "。", popup = KeySpec.PUNCTUATION_POPUP + KeySpec.PAIR_POPUP),
             KeySpec(c.spaceTitle, KeyAction.Space, 0f, KeyKind.NORMAL, 15f),
             KeySpec("ㄦ", KeyAction.Zhuyin('ㄦ'), 1f, KeyKind.NORMAL, 21f),
             backspace(1.2f),

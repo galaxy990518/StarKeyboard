@@ -80,6 +80,15 @@ struct KeySpec {
     var popup: [String] = []
 
     static let punctuationPopup = ["，", "。", "？", "！", "、", "：", "；", "…", "「", "」", "～", "@", "#", "%"]
+
+    /// 成對的符號：按一下打出一組，游標停在中間（例如「|」）。最後三個是 Discord 的程式碼框、防雷、防雷程式碼框
+    static let pairPopup = ["「」", "『』", "“”", "〝〞", "（）", "()", "```", "||", "||```||"]
+    static let pairs: [String: (open: String, close: String)] = [
+        "「」": ("「", "」"), "『』": ("『", "』"), "“”": ("“", "”"), "〝〞": ("〝", "〞"),
+        "（）": ("（", "）"), "()": ("(", ")"), "```": ("```", "```"), "||": ("||", "||"), "||```||": ("||```", "```||"),
+    ]
+    /// 英文的「.」鍵：按住可以選其他標點和成對符號
+    static let englishDotPopup = [".", ",", "?", "!", "'", "\"", "-", "@", "()", "```", "||", "||```||"]
 }
 
 struct KeyboardLayout {
@@ -180,9 +189,15 @@ enum KeyLayouts {
         if !c.needsGlobe {
             row.append(KeySpec(face: .symbol("face.smiling"), action: .panel(.emoji), width: 1.1 * k, kind: .special))
         }
+        if c.layer == .letters && c.mode == .english {
+            // 英文：表情旁邊放「.」，按住可以選其他標點和成對符號
+            row.append(KeySpec(face: .text("."), action: .text("."), width: 1.0 * k, fontSize: 22, popup: KeySpec.englishDotPopup))
+        }
         if c.layer == .letters && c.mode == .zhuyin {
             // 注音：空白鍵旁邊放逗號鍵，點一下「，」，按住滑過去選「。？！、…」（和十欄排法一樣）
             row.append(KeySpec(face: .text("，"), action: .text("，"), width: 1.0 * k, fontSize: 20, hint: "。", popup: KeySpec.punctuationPopup))
+            // 成對符號：點一下打出「」游標在中間，按住選『』“”（）和 Discord 的 ``` ||
+            row.append(KeySpec(face: .text("「」"), action: .text("「」"), width: 1.0 * k, fontSize: 17, popup: KeySpec.pairPopup))
         }
         row.append(KeySpec(face: .text(c.spaceTitle), action: .space, width: 0, fontSize: 15))
         row.append(KeySpec(face: .symbol("return"), action: .returnKey, width: 2.0 * k, kind: .accent, fontSize: 16))
@@ -212,7 +227,8 @@ enum KeyLayouts {
             bottom.append(KeySpec(face: .symbol("globe"), action: .globe, width: 1, kind: .special))
         }
         bottom.append(KeySpec(face: .text(c.nextModeTitle), action: .nextMode, width: 1, kind: .special, fontSize: 17))
-        bottom.append(KeySpec(face: .text("，"), action: .text("，"), width: 1, fontSize: 20, hint: "。", popup: KeySpec.punctuationPopup))
+        // 這種排法空白鍵已經比較窄：成對符號放在逗號鍵按住的選單裡
+        bottom.append(KeySpec(face: .text("，"), action: .text("，"), width: 1, fontSize: 20, hint: "。", popup: KeySpec.punctuationPopup + KeySpec.pairPopup))
         bottom.append(KeySpec(face: .text(c.spaceTitle), action: .space, width: 0, fontSize: 15))
         bottom.append(backspace(1.3))
         bottom.append(KeySpec(face: .symbol("return"), action: .returnKey, width: 1.6, kind: .accent, fontSize: 16))
@@ -238,7 +254,8 @@ enum KeyLayouts {
             bottom.append(KeySpec(face: .symbol("globe"), action: .globe, width: 1, kind: .special))
         }
         bottom.append(KeySpec(face: .text(c.nextModeTitle), action: .nextMode, width: 1, kind: .special, fontSize: 17))
-        bottom.append(KeySpec(face: .text("，"), action: .text("，"), width: 1, fontSize: 20, hint: "。", popup: KeySpec.punctuationPopup))
+        // 這種排法空白鍵已經比較窄：成對符號放在逗號鍵按住的選單裡
+        bottom.append(KeySpec(face: .text("，"), action: .text("，"), width: 1, fontSize: 20, hint: "。", popup: KeySpec.punctuationPopup + KeySpec.pairPopup))
         bottom.append(KeySpec(face: .text(c.spaceTitle), action: .space, width: 0, fontSize: 15))
         bottom.append(KeySpec(face: .text("ㄦ"), action: .zhuyin("ㄦ"), width: 1, fontSize: 21))
         bottom.append(backspace(1.2))
