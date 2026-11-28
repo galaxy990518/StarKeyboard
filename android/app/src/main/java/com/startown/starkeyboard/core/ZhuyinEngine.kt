@@ -116,6 +116,8 @@ class ZhuyinEngine(private val source: PhraseSource, val userModel: UserPhraseMo
         const val MAX_PHRASE = 6
         const val UNKNOWN_PENALTY = -30.0
         /** 前後文的分量：0.6 倍的對數機率差，單一接法最多加減 2.5（用 everyday 測試句調出來的） */
+        /** 分數低到這裡的單字是語料裡沒出現過的罕用字（小麥注音最低一級是 -7.9 左右） */
+        const val RARE_CHAR_SCORE = -7.75
         const val CONTEXT_WEIGHT = 0.6
         const val CONTEXT_CLIP = 2.5
         /** 每個位置留幾種「最後兩個字」的走法 */
@@ -458,6 +460,18 @@ class ZhuyinEngine(private val source: PhraseSource, val userModel: UserPhraseMo
         if (out.none { it.span == 1 && it.kind == Candidate.Kind.PHRASE }) {
             val literal = commit(display(readings[0]))
             if (literal.isNotEmpty()) out.add(Candidate(literal, 1, Candidate.Kind.LITERAL))
+        }
+        // 語料裡幾乎沒出現過的罕用字（㝵、䙷 這種，分數在最低那一級）：沒選過的話放到最後面，不要擠在常用字前面
+        val rare = (exact + shorter).filter {
+            it.text.length == 1 && it.score <= RARE_CHAR_SCORE && userModel.pickCount(readings.take(it.span).joinToString("-"), it.text) == 0
+        }.map { it.text }.toSet()
+        if (out.size > 2 && rare.isNotEmpty()) {
+            val head = out[0]
+            val rest = out.drop(1)
+            out.clear()
+            out.add(head)
+            out.addAll(rest.filter { it.text !in rare })
+            out.addAll(rest.filter { it.text in rare })
         }
         return out.filter { it.text.isNotEmpty() && commit(it.text) == it.text }
     }

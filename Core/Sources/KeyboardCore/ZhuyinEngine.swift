@@ -710,8 +710,22 @@ final class ZhuyinEngine {
         if !out.contains(where: { $0.span == 1 && $0.kind == .phrase }) {
             out.append(Candidate(text: Self.display(readings[0]), span: 1, kind: .literal))
         }
+        // 語料裡幾乎沒出現過的罕用字（㝵、䙷 這種，分數在最低那一級）：沒選過的話放到最後面，
+        // 不要擠在常用字前面害人一直往後翻（還是找得到）
+        let rare = Set((exact + shorter).filter { item in
+            item.text.count == 1 && item.score <= Self.rareCharScore &&
+                userModel.preference(reading: Self.learnKey(readings.prefix(item.span)), phrase: item.text).count == 0
+        }.map { $0.text })
+        if out.count > 2, !rare.isEmpty {
+            let head = out[0]
+            let rest = out.dropFirst()
+            out = [head] + rest.filter { !rare.contains($0.text) } + rest.filter { rare.contains($0.text) }
+        }
         return out.filter { !$0.text.isEmpty && !PhoneticText.containsPhonetic($0.text) }
     }
+
+    /// 分數低到這裡的單字是語料裡沒出現過的罕用字（小麥注音最低一級是 -7.9 左右）
+    static let rareCharScore = -7.75
 
     private func sorted(_ items: [Ranked], readings: [String], initials: Bool) -> [Ranked] {
         items.sorted { a, b in
