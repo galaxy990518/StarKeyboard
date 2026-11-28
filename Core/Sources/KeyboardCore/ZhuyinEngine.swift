@@ -444,11 +444,14 @@ final class ZhuyinEngine {
                     let options = contextual
                         ? Array(pool.prefix(6).filter { $0.corrections == floor })
                         : Array(pool.prefix(1))
+                    let spanKey = Self.learnKey(readings[start..<i])
                     for (tail, prev) in states[start] {
                         for opt in options {
-                            let extra = contextual
-                                ? Self.contextWeight * min(Self.contextClip, max(-Self.contextClip, index.contextBonus(tail: tail, phrase: opt.text)))
-                                : 0
+                            // 自己選過的詞：前後文不能把它擠掉（給前後文能給的最高分），選字記憶才不會失靈
+                            let learned = contextual && userModel.preference(reading: spanKey, phrase: opt.text).count > 0
+                            let extra = !contextual ? 0
+                                : learned ? Self.contextWeight * Self.contextClip
+                                : Self.contextWeight * min(Self.contextClip, max(-Self.contextClip, index.contextBonus(tail: tail, phrase: opt.text)))
                             let s = prev.score + opt.score + extra
                             let e = prev.errors + opt.corrections
                             let key = contextual ? String((tail + opt.text).suffix(2)) : ""

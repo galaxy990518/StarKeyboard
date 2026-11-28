@@ -342,9 +342,16 @@ class ZhuyinEngine(private val source: PhraseSource, val userModel: UserPhraseMo
                     // 整句先求猜錯字最少，再比分數：每個音都打對時不會被猜按錯鍵的詞換掉
                     val floor = pool[0].corrections
                     val options = if (contextual) pool.take(6).filter { it.corrections == floor } else pool.take(1)
+                    val spanKey = readings.subList(start, i).joinToString("-")
                     for ((tail, prev) in states[start]) {
                         for (opt in options) {
-                            val extra = if (contextual) CONTEXT_WEIGHT * context.bonus(tail, opt.text).coerceIn(-CONTEXT_CLIP, CONTEXT_CLIP) else 0.0
+                            // 自己選過的詞：前後文不能把它擠掉（給前後文能給的最高分），選字記憶才不會失靈
+                            val learned = contextual && userModel.pickCount(spanKey, opt.text) > 0
+                            val extra = when {
+                                !contextual -> 0.0
+                                learned -> CONTEXT_WEIGHT * CONTEXT_CLIP
+                                else -> CONTEXT_WEIGHT * context.bonus(tail, opt.text).coerceIn(-CONTEXT_CLIP, CONTEXT_CLIP)
+                            }
                             val s = prev.score + opt.score + extra
                             val e = prev.errors + opt.corrections
                             val key = if (contextual) (tail + opt.text).takeLast(2) else ""

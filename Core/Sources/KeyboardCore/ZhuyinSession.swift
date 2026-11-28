@@ -123,6 +123,13 @@ final class ZhuyinSession {
         let text = committedSentence()
         if !readings.isEmpty, !text.isEmpty, !PhoneticText.containsPhonetic(text) {
             learnCommitted(readings: readings, text: text)
+            // 前面一個一個選過字、最後按空白送出剩下的：前面選的加上剩下的，整個詞記起來
+            if !picks.isEmpty, readings.count == text.count {
+                if picks.count > 1 {
+                    engine?.learn(readings: picks.flatMap { $0.readings }, text: picks.map { $0.text }.joined())
+                }
+                engine?.learn(readings: picks.flatMap { $0.readings } + readings, text: picks.map { $0.text }.joined() + text)
+            }
         }
         composer.clear()
         picks = []
@@ -179,8 +186,9 @@ final class ZhuyinSession {
         let text = c.kind == .raw ? c.text : PhoneticText.commit(c.text)
         let used = c.reading.map { $0.components(separatedBy: "-") } ?? Array(composer.readings.prefix(c.span))
         let sentenceOK = c.kind == .sentence && learnableSentence(readings: used, text: text)
-        if c.kind != .literal && c.kind != .raw && !text.isEmpty && (learn || c.kind == .phrase || sentenceOK) {
-            engine?.learn(readings: used, text: text)
+        if c.kind != .literal && c.kind != .raw && !text.isEmpty {
+            if learn || c.kind == .phrase || sentenceOK { engine?.learn(readings: used, text: text) }
+            // 一個一個字選出來的詞：先記著，整串打完再把整個詞記起來（下次直接出現）
             picks.append((used, text))
         } else {
             picks = []

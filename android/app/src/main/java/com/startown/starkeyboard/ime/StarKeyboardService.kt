@@ -112,6 +112,8 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
     private var suggestionSource = SuggestionSource.ASSOCIATION
     private var panel: PanelKind? = null
     private var editorText: String? = null
+    /** 這一串注音裡一個一個選過的字（讀音、字），整串打完把整個詞記起來 */
+    private val zhPicks = ArrayList<Pair<List<String>, String>>()
     // 編輯框裡的游標位置（字串索引）；null = 永遠在最後面
     private var editorCursor: Int? = null
     // 打注音打到一半，游標在注音中間時是第幾個鍵的前面；null = 在最後面（平常的打法）
@@ -559,6 +561,7 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
         }
         // 新的一串開始：記下游標前面已經打好的字，整句選字從那裡接下去
         if (composer.syllables.isEmpty()) {
+            zhPicks.clear()
             val before = editorText ?: currentInputConnection?.getTextBeforeCursor(8, 0)?.toString().orEmpty()
             engine?.setContext(if (settings.associations) before else "")
         }
@@ -1095,8 +1098,12 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
             val used = composer.readings.take(c.span)
             val sentenceOk = c.kind == Candidate.Kind.SENTENCE &&
                 synchronized(dictLock) { engine?.learnableSentence(used, text) } == true
-            if (c.kind != Candidate.Kind.LITERAL && c.kind != Candidate.Kind.RAW && text.isNotEmpty() && (learn || c.kind == Candidate.Kind.PHRASE || sentenceOk)) {
-                synchronized(dictLock) { engine?.learn(used, text) }
+            if (c.kind != Candidate.Kind.LITERAL && c.kind != Candidate.Kind.RAW && text.isNotEmpty()) {
+                if (learn || c.kind == Candidate.Kind.PHRASE || sentenceOk) synchronized(dictLock) { engine?.learn(used, text) }
+                // 一個一個字選出來的詞：先記著，整串打完再把整個詞記起來（下次直接出現）
+                zhPicks.add(used to text)
+            } else {
+                zhPicks.clear()
             }
             if (text.isNotEmpty()) output(text)
             composer.removeFirst(c.span)
@@ -1104,6 +1111,8 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
             if (composer.isComposing) {
                 updateCandidates()
             } else {
+                learnPicks(emptyList(), "")
+                zhPicks.clear()
                 candidates = emptyList()
                 closeCandidatePanel()
                 showAssociations(text)
@@ -1152,6 +1161,18 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
     }
 
     /** rawPinyin：拼音照打的字母送出（拼音打到一半按換行鍵，像三星鍵盤） */
+    /** 一個一個選出來的字合成一個詞記起來（再加上最後按空白送出的 rest）；字數和讀音數要對得上 */
+    private fun learnPicks(restReadings: List<String>, rest: String) {
+        if (zhPicks.isEmpty()) return
+        val r = zhPicks.flatMap { it.first }
+        val t = zhPicks.joinToString("") { it.second }
+        if (r.size != t.length) return
+        synchronized(dictLock) {
+            if (zhPicks.size > 1) engine?.learn(r, t)
+            if (rest.isNotEmpty()) engine?.learn(r + restReadings, t + rest)
+        }
+    }
+
     private fun commitAll(rawPinyin: Boolean = false) {
         if (!isComposing) return
         val text: String
@@ -1172,6 +1193,9 @@ class StarKeyboardService : InputMethodService(), SpellCheckerSession.SpellCheck
                 ZhuyinEngine.commit(safely { synchronized(dictLock) { engine?.bestSegments(readings) }?.joinToString("") { it.text } } ?: "")
             }
             if (text.isNotEmpty()) synchronized(dictLock) { engine?.learnCommitted(readings, text) }
+            // 前面一個一個選過字、最後按空白送出剩下的：前面選的加上剩下的，整個詞記起來
+            if (text.isNotEmpty() && readings.size == text.length) learnPicks(readings, text)
+            zhPicks.clear()
             composer.clear()
             zyCursor = null
         }
